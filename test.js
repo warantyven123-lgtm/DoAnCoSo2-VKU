@@ -1,8 +1,10 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { db } from './db.js';
+import { UPLOADS_DIR } from './helpers.js';
 
-const BASE = 'http://localhost:5000/api';
+const BASE = process.env.BASE_URL || 'http://localhost:5000/api';
 
 async function api(path, { method = 'GET', token, body, isForm = false } = {}) {
   const headers = {};
@@ -142,5 +144,68 @@ describe('PawMap Đà Nẵng — Bộ Test API tự động', () => {
       method: 'PATCH', token: adminToken, body: { status: 'rescued' },
     });
     assert.equal(badId.status, 400);
+  });
+
+  it('9. Bảo mật & Validation: chặn SVG/HTML, không lộ địa chỉ nhạy cảm, GPS/categoryId/self-demote', async () => {
+    const beforeFiles = new Set(fs.readdirSync(UPLOADS_DIR));
+
+    // Chặn upload SVG (400 thay vì 500)
+    const svgFd = new FormData();
+    svgFd.append('title', 'Test upload SVG XSS');
+    svgFd.append('description', 'Kiểm tra chặn file SVG độc hại');
+    svgFd.append('address', 'Đà Nẵng');
+    svgFd.append('latitude', '16.0544');
+    svgFd.append('longitude', '108.2022');
+    svgFd.append('images', new Blob(['<svg><script>alert(1)</script></svg>'], { type: 'image/svg+xml' }), 'evil.svg');
+    const svgRes = await api('/posts', { method: 'POST', token: userToken, body: svgFd, isForm: true });
+    assert.equal(svgRes.status, 400);
+
+    // Chặn GPS rỗng/ngoài biên & categoryId không tồn tại, đồng thời dọn file rác
+    const badFd = new FormData();
+    badFd.append('title', 'Test GPS sai và dọn ảnh');
+    badFd.append('description', 'Kiểm tra xóa file rác khi validation fail');
+    badFd.append('address', 'Đà Nẵng');
+    badFd.append('latitude', '999');
+    badFd.append('longitude', '108.2022');
+    badFd.append('images', new Blob(['fake-png'], { type: 'image/png' }), 'evil.html');
+    const badGps = await api('/posts', { method: 'POST', token: userToken, body: badFd, isForm: true });
+    assert.equal(badGps.status, 400);
+
+    const badCatFd = new FormData();
+    badCatFd.append('title', 'Test categoryId sai');
+    badCatFd.append('description', 'Kiểm tra categoryId không tồn tại');
+    badCatFd.append('address', 'Đà Nẵng');
+    badCatFd.append('categoryId', '999');
+    badCatFd.append('latitude', '16.0544');
+    badCatFd.append('longitude', '108.2022');
+    const badCat = await api('/posts', { method: 'POST', token: userToken, body: badCatFd, isForm: true });
+    assert.equal(badCat.status, 400);
+
+    // Chờ unlink bất đồng bộ hoàn tất rồi kiểm tra không có file rác
+    await new Promise((r) => setTimeout(r, 80));
+    const afterFiles = fs.readdirSync(UPLOADS_DIR).filter((f) => !beforeFiles.has(f));
+    assert.equal(afterFiles.length, 0);
+
+    // Không lộ địa chỉ thật của ca nhạy cảm qua tìm kiếm
+    const sensitive = db.prepare('SELECT id, address FROM rescue_posts WHERE is_sensitive = 1 AND is_hidden = 0 LIMIT 1').get();
+    if (sensitive) {
+      const q = encodeURIComponent(sensitive.address);
+      const guestSearch = await api(`/posts?search=${q}`);
+      assert.ok(!guestSearch.data.some((p) => p.id === sensitive.id));
+      const volSearch = await api(`/posts?search=${q}`, { token: volunteerToken });
+      assert.ok(volSearch.data.some((p) => p.id === sensitive.id));
+    }
+
+    // Lọc bán kính với lat không hợp lệ không trả mảng rỗng
+    const badRadius = await api('/posts?lat=abc&lng=108.2&radiusKm=5');
+    assert.equal(badRadius.status, 200);
+    assert.ok(badRadius.data.length >= 1);
+
+    // Chặn Admin tự hạ quyền chính mình
+    const me = await api('/auth/me', { token: adminToken });
+    const selfDemote = await api(`/admin/users/${me.data.user.id}`, {
+      method: 'PATCH', token: adminToken, body: { role: 'user' },
+    });
+    assert.equal(selfDemote.status, 400);
   });
 });

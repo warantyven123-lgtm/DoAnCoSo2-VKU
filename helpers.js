@@ -97,10 +97,17 @@ export function formatPostForViewer(post, viewer) {
 export const UPLOADS_DIR = path.resolve('./uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
+const ALLOWED_MIME_EXT = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    const ext = ALLOWED_MIME_EXT[file.mimetype] || '.jpg';
     cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`);
   },
 });
@@ -109,8 +116,10 @@ export const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024, files: 4 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) return cb(null, true);
-    cb(new Error('Chỉ chấp nhận file hình ảnh (JPG, PNG, WEBP, GIF)'));
+    if (ALLOWED_MIME_EXT[file.mimetype]) return cb(null, true);
+    const err = new Error('Chỉ chấp nhận file hình ảnh (JPG, PNG, WEBP, GIF)');
+    err.status = 400;
+    cb(err);
   },
 });
 

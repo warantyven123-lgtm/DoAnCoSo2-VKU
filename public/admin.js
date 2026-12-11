@@ -182,22 +182,34 @@ async function loadAll() {
 }
 
 window.moderatePost = async (id, body) => {
-  await api(`/admin/posts/${id}/moderate`, { method: 'PATCH', body });
-  showToast('Đã cập nhật kiểm duyệt');
-  loadAll();
+  try {
+    await api(`/admin/posts/${id}/moderate`, { method: 'PATCH', body });
+    showToast('Đã cập nhật kiểm duyệt');
+    loadAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
 };
 
 window.deletePost = async (id) => {
   if (!confirm('Xóa vĩnh viễn ca cứu trợ này?')) return;
-  await api(`/posts/${id}`, { method: 'DELETE' });
-  showToast('Đã xóa ca cứu trợ');
-  loadAll();
+  try {
+    await api(`/posts/${id}`, { method: 'DELETE' });
+    showToast('Đã xóa ca cứu trợ');
+    loadAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
 };
 
 window.toggleComment = async (id) => {
-  await api(`/admin/comments/${id}/toggle`, { method: 'PATCH' });
-  showToast('Đã cập nhật trạng thái bình luận');
-  loadAll();
+  try {
+    await api(`/admin/comments/${id}/toggle`, { method: 'PATCH' });
+    showToast('Đã cập nhật trạng thái bình luận');
+    loadAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
 };
 
 window.updateUser = async (id, body) => {

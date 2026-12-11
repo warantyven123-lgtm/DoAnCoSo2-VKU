@@ -455,6 +455,14 @@ $('btn-pick-map').addEventListener('click', () => {
   map.getContainer().style.cursor = 'crosshair';
 });
 
+function refreshAfterAuth() {
+  renderAuthUI();
+  loadPosts();
+  if (selectedPostId && !$('detail-drawer').classList.contains('hidden')) {
+    openDetail(selectedPostId);
+  }
+}
+
 $('create-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -462,6 +470,9 @@ $('create-form').addEventListener('submit', async (e) => {
   try {
     const created = await api('/posts', { method: 'POST', body: fd });
     e.target.reset();
+    $('input-lat').value = DANANG_CENTER[0];
+    $('input-lng').value = DANANG_CENTER[1];
+    $('coords-display').textContent = `${DANANG_CENTER[0]}, ${DANANG_CENTER[1]}`;
     $('create-modal').classList.add('hidden');
     showToast('Đã tạo điểm báo cáo cứu trợ!');
     await loadPosts();
@@ -477,8 +488,7 @@ $('btn-close-auth').addEventListener('click', () => $('auth-modal').classList.ad
 $('btn-logout').addEventListener('click', () => {
   localStorage.removeItem('pawmap_token');
   currentUser = null;
-  renderAuthUI();
-  loadPosts();
+  refreshAfterAuth();
   showToast('Đã đăng xuất');
 });
 
@@ -502,8 +512,7 @@ $('auth-form').addEventListener('submit', async (e) => {
     currentUser = res.user;
     $('auth-modal').classList.add('hidden');
     e.target.reset();
-    renderAuthUI();
-    loadPosts();
+    refreshAfterAuth();
     showToast(`Xin chào ${currentUser.name}!`);
   } catch (err) {
     showToast(err.message, true);
@@ -520,8 +529,7 @@ document.querySelectorAll('[data-demo]').forEach((btn) => {
       localStorage.setItem('pawmap_token', res.token);
       currentUser = res.user;
       $('auth-modal').classList.add('hidden');
-      renderAuthUI();
-      loadPosts();
+      refreshAfterAuth();
       showToast(`Đã đăng nhập: ${currentUser.name}`);
     } catch (err) {
       showToast(err.message, true);
@@ -533,6 +541,7 @@ document.querySelectorAll('[data-demo]').forEach((btn) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     $('detail-drawer').classList.add('hidden');
+    selectedPostId = null;
     $('auth-modal').classList.add('hidden');
     if (!pickMode) $('create-modal').classList.add('hidden');
   }
