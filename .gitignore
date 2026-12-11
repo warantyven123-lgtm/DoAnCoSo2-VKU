@@ -1,8 +1,9 @@
 node_modules/
-dist/
-.env
 *.db
 *.db-journal
-server/uploads/*
-!server/uploads/.gitkeep
+*.db-wal
+*.db-shm
+.env
+uploads/*
+!uploads/.gitkeep
 .DS_Store

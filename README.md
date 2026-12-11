@@ -1,30 +1,23 @@
-# PawMap Đà Nẵng — Animal Rescue Map Platform
+# PawMap Đà Nẵng — Bản đồ Cứu trợ Động vật Thời gian thực
 
-Đồ án Cơ sở 2 (VKU) — Hệ thống bản đồ tương tác hỗ trợ cứu trợ và bảo vệ động vật thời gian thực.
+Đồ án Cơ sở 2 (VKU) — Phiên bản tối giản, dễ đọc, dễ bảo trì cho sinh viên năm 2.
 
-## Công nghệ sử dụng
-- **Frontend (`/client`):** React 19 (Vite) + Tailwind CSS v4 + Leaflet (`leaflet.markercluster`) + Chart.js + Lucide Icons
-- **Backend (`/server`):** Node.js + Express + Prisma ORM + SQLite + JWT + Zod + Multer & Sharp (nén ảnh tự động)
+## Công nghệ sử dụng (chỉ 5 thư viện)
+- **Frontend (`/public`):** HTML5 + CSS3 + JavaScript thuần + Leaflet & MarkerCluster (CDN) + Chart.js (CDN)
+- **Backend:** Node.js (v24) + Express + SQLite thuần (`node:sqlite`, viết trực tiếp câu lệnh SQL)
+- **Bảo mật & Upload:** `jsonwebtoken` (JWT), `bcryptjs`, `multer`
 
-## Cách chạy trên máy cục bộ
-
-### 1. Khởi chạy Backend (Port 5000)
+## Cách chạy (chỉ 1 lệnh duy nhất!)
 ```bash
-cd server
 npm install
-npm run db:push
-npm run db:seed
-npm run dev
+npm start
 ```
+Mở trình duyệt tại: **http://localhost:5000**
 
-### 2. Khởi chạy Frontend (Port 5173)
+Chạy bộ test tự động:
 ```bash
-cd client
-npm install
-npm run dev
+npm test
 ```
-
-Mở trình duyệt tại: `http://localhost:5173`
 
 ## Tài khoản Demo (Mật khẩu chung: `123456`)
 - **Admin:** `admin@vku.udn.vn`

@@ -49,7 +49,7 @@ Xuất phát từ thực tế đó, nhóm thực hiện đề tài **"Xây dựn
 - **Mục tiêu kỹ thuật & sản phẩm:**
   - Tích hợp bản đồ số tương tác khu vực Đà Nẵng (Leaflet.js + OpenStreetMap + Leaflet.markercluster), phân loại theo mức độ khẩn cấp và trạng thái ca.
   - Hỗ trợ đóng góp dữ liệu nhanh (Crowdsourcing): lấy GPS tự động qua HTML5 Geolocation API hoặc ghim thủ công trên bản đồ kèm tải ảnh hiện trường, bình luận phối hợp và chỉ đường Google Maps.
-  - Giao diện Responsive Mobile-first / PWA (React 19 + Tailwind CSS v4) tối ưu thao tác tạo điểm ping trong 30–60 giây.
+  - Giao diện Responsive Mobile-first (HTML5 + CSS3 + JavaScript thuần) tối ưu thao tác tạo điểm ping trong 30–60 giây.
   - Cổng quản trị (Admin Dashboard) bảo vệ bằng JWT + RBAC: thống kê biểu đồ trực quan (Chart.js), kiểm duyệt ẩn/xóa tin rác và bình luận, xác minh cấp huy hiệu tình nguyện viên uy tín, khóa tài khoản vi phạm và làm mờ tọa độ (Geo-Blurring) cho các ca nhạy cảm.
 - **Mục tiêu xã hội & ứng dụng:**
   - Rút ngắn thời gian tiếp cận hiện trường ("Giờ vàng cứu trợ").
@@ -88,16 +88,16 @@ Báo cáo gồm 3 chương chính: **Chương 1. Tổng quan về đề tài ngh
 | Quản lý & kiểm duyệt | Khó thống kê số liệu, dễ bị spam tin giả. | Admin Dashboard có biểu đồ Chart.js, ẩn/xóa tin rác & bình luận vi phạm, cấp huy hiệu TNV uy tín. |
 
 ### 2. Giới thiệu về công cụ và thư viện
-- **Node.js (v24) & Express.js (`v4.21`)**: Xây dựng máy chủ RESTful API theo mô hình MVC (`Routes → Middleware → Controllers → Prisma`), xử lý CORS, validate dữ liệu đầu vào bằng **Zod**, phục vụ file tĩnh `/uploads` và đóng gói production phục vụ đồng thời Frontend.
-- **Prisma ORM (`v6.19`) & SQLite**: Định nghĩa 6 bảng quan hệ chặt chẽ trong duy nhất tệp `server/prisma/schema.prisma`, dễ dàng chuyển đổi sang PostgreSQL khi mở rộng mà không cần sửa logic truy vấn.
-- **React (`v19`), Vite (`v6`) & Tailwind CSS (`v4`)**: Xây dựng giao diện SPA hiện đại, phản hồi mượt mà theo chuẩn Mobile-first / PWA, kết hợp biểu tượng `lucide-react` và biểu đồ `Chart.js` (`react-chartjs-2`).
+- **Node.js (v24) & Express.js (`v4.21`)**: Xây dựng máy chủ RESTful API gọn nhẹ (`server.js`, `helpers.js`), phục vụ trực tiếp giao diện tĩnh `public/` và thư mục ảnh `/uploads` chỉ với một lệnh chạy duy nhất (`npm start`).
+- **SQLite (`node:sqlite` tích hợp sẵn) & SQL thuần**: Định nghĩa trực tiếp 6 bảng quan hệ bằng câu lệnh `CREATE TABLE` với `PRAGMA foreign_keys = ON;` trong `db.js`, thực thi truy vấn `SELECT / INSERT / UPDATE / DELETE` rõ ràng, không phụ thuộc ORM phức tạp.
+- **HTML5, CSS3 & JavaScript thuần (`/public`)**: Giao diện Responsive Mobile-first không cần bước biên dịch (build), kết hợp biểu đồ **Chart.js** qua CDN.
 - **Leaflet.js (`v1.9.4`), Leaflet.markercluster (`v1.5.3`) & OpenStreetMap**: Hiển thị bản đồ số Đà Nẵng miễn phí, nhẹ và tự động gom cụm điểm (`maxClusterRadius: 48`).
-- **Bảo mật & xử lý tệp**: `jsonwebtoken` (JWT 7 ngày), `bcryptjs` (hash mật khẩu), `multer` + **`sharp`** (tự động xoay, thu nhỏ chiều ngang tối đa 1280px và nén ảnh hiện trường sang định dạng `.webp`).
+- **Bảo mật & xử lý tệp**: `jsonwebtoken` (JWT 7 ngày), `bcryptjs` (mã hóa mật khẩu), `multer` (tải lên tối đa 4 ảnh, mỗi ảnh ≤ 5MB) và `node:crypto` (HMAC-SHA256 cho Geo-Blurring).
 
 ### 3. Giới thiệu ngôn ngữ và mô hình kiến trúc
-- **JavaScript (ES Modules — `import/export`)**: Sử dụng đồng nhất ở cả Backend và Frontend.
-- **HTML5, CSS3 & HTML5 Geolocation API**: Hỗ trợ PWA (`manifest.json`), định vị GPS tự động và thiết kế Responsive trên mọi kích thước màn hình.
-- **Mô hình kiến trúc**: Client – Server 3 tầng (SPA + RESTful API + SQLite), kết hợp MVC bên trong Backend và phân quyền RBAC + JWT.
+- **JavaScript (ES Modules)**: Dùng đồng nhất cho cả Backend (`server.js`, `db.js`, `helpers.js`) và Frontend (`public/map.js`, `public/admin.js`).
+- **SQL (SQLite)**: Ngôn ngữ truy vấn cấu trúc tiêu chuẩn cho 6 bảng dữ liệu.
+- **Mô hình kiến trúc**: Client – Server 3 tầng (HTML/JS Client + Express RESTful API + SQLite) và phân quyền RBAC + JWT.
 
 ---
 

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị Admin — PawMap Đà Nẵng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+<body class="admin-body">
+  <header class="navbar">
+    <a href="/" class="brand">
+      <div class="brand-icon">P</div>
+      <div>
+        <div class="brand-title">PawMap <span>Admin</span></div>
+        <div class="brand-sub">Cổng quản trị & thống kê cứu trợ</div>
+      </div>
+    </a>
+    <div class="nav-actions">
+      <a href="/" class="btn btn-outline">Về Bản đồ</a>
+      <button type="button" id="btn-logout" class="btn btn-danger btn-sm">Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <div class="tabs">
+      <button type="button" class="btn btn-primary" data-tab="stats">Thống kê Chart.js</button>
+      <button type="button" class="btn btn-outline" data-tab="posts">Kiểm duyệt ca & bình luận</button>
+      <button type="button" class="btn btn-outline" data-tab="users">Quản lý người dùng</button>
+    </div>
+
+    <!-- TAB 1: THỐNG KÊ -->
+    <section id="tab-stats">
+      <div id="kpi-grid" class="kpi-grid"></div>
+      <div class="chart-grid">
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:12px;">Phân bổ theo trạng thái</h3>
+          <canvas id="chart-status"></canvas>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:12px;">Số ca cứu trợ theo Quận (Đà Nẵng)</h3>
+          <canvas id="chart-district"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px;">Xu hướng báo cáo 7 ngày gần nhất (Giờ VN)</h3>
+        <div style="height:220px;"><canvas id="chart-days"></canvas></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KIỂM DUYỆT -->
+    <section id="tab-posts" class="hidden">
+      <div class="card" style="overflow-x:auto;">
+        <h3 style="font-size:15px;margin-bottom:12px;">Danh sách ca cứu trợ</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Ca cứu trợ</th>
+              <th>Quận</th>
+              <th>Trạng thái</th>
+              <th>Geo-Blurring</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="admin-posts-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card" style="overflow-x:auto;">
+        <h3 style="font-size:15px;margin-bottom:12px;">Kiểm duyệt bình luận gần đây</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Người bình luận</th>
+              <th>Nội dung</th>
+              <th>Ca cứu trợ</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="admin-comments-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: NGƯỜI DÙNG -->
+    <section id="tab-users" class="hidden">
+      <div class="card" style="overflow-x:auto;">
+        <h3 style="font-size:15px;margin-bottom:12px;">Quản lý tài khoản & Cấp huy hiệu TNV xác minh</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Người dùng</th>
+              <th>Vai trò</th>
+              <th>Huy hiệu TNV</th>
+              <th>Số bài</th>
+              <th>Khóa / Mở</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/admin.js"></script>
+</body>
+</html>

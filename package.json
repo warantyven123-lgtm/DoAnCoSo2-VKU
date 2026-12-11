@@ -1,13 +1,18 @@
 {
   "name": "pawmap-danang-vku",
   "version": "1.0.0",
-  "private": true,
-  "description": "Đồ án Cơ sở 2 (VKU) — Hệ thống bản đồ tương tác hỗ trợ cứu trợ và bảo vệ động vật thời gian thực",
+  "type": "module",
+  "description": "Đồ án Cơ sở 2 (VKU) — Website Bản đồ Cứu trợ Động vật (HTML/CSS/JS thuần + Express + SQLite)",
   "scripts": {
-    "install:all": "npm --prefix server install && npm --prefix client install",
-    "build": "npm --prefix client run build",
-    "db:setup": "npm --prefix server run db:push && npm --prefix server run db:seed",
-    "start": "npm --prefix server start",
-    "test": "npm --prefix server test"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1"
   }
 }

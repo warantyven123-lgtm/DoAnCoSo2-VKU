@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PawMap Đà Nẵng — Bản đồ Cứu trợ Động vật Thời gian thực</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Leaflet & MarkerCluster qua CDN (không cần cài đặt phức tạp) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Thanh điều hướng -->
+  <header class="navbar">
+    <a href="/" class="brand">
+      <div class="brand-icon">P</div>
+      <div>
+        <div class="brand-title">PawMap <span>Đà Nẵng</span></div>
+        <div class="brand-sub">Bản đồ cứu trợ động vật thời gian thực</div>
+      </div>
+    </a>
+
+    <div class="nav-actions">
+      <a href="/admin.html" id="btn-admin" class="btn btn-outline hidden">Quản trị</a>
+      <button type="button" id="btn-open-create" class="btn btn-danger">+ Báo cáo gấp</button>
+      <div id="user-box" class="hidden" style="display:flex;align-items:center;gap:8px;">
+        <span id="user-name" style="font-size:12.5px;font-weight:700;"></span>
+        <button type="button" id="btn-logout" class="btn btn-outline btn-sm">Thoát</button>
+      </div>
+      <button type="button" id="btn-open-auth" class="btn btn-outline">Đăng nhập</button>
+    </div>
+  </header>
+
+  <!-- Nội dung chính: Sidebar + Bản đồ -->
+  <div class="main-layout">
+    <aside id="sidebar" class="sidebar mobile-hidden">
+      <div class="filters">
+        <input type="text" id="filter-search" placeholder="Tìm theo đường, quận, mô tả..." />
+        <div class="filter-row">
+          <select id="filter-status">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="pending">Đang chờ cứu trợ</option>
+            <option value="accepted">Đã tiếp nhận</option>
+            <option value="treating">Đang điều trị</option>
+            <option value="rescued">Đã hoàn thành</option>
+          </select>
+          <select id="filter-urgency">
+            <option value="all">Mọi mức khẩn cấp</option>
+            <option value="urgent">Chỉ ca Khẩn cấp</option>
+            <option value="normal">Ca Thông thường</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <select id="filter-category">
+            <option value="all">Tất cả loài vật</option>
+          </select>
+          <select id="filter-radius">
+            <option value="">Mọi bán kính</option>
+            <option value="2">Trong 2 km</option>
+            <option value="5">Trong 5 km</option>
+            <option value="10">Trong 10 km</option>
+          </select>
+          <button type="button" id="btn-locate" class="btn btn-outline btn-sm" title="Định vị GPS">GPS</button>
+        </div>
+        <div class="filter-meta">
+          <span id="post-count">Đang tải...</span>
+          <span id="urgent-count" style="color:var(--red);font-weight:700;"></span>
+        </div>
+      </div>
+
+      <div id="post-list" class="post-list"></div>
+    </aside>
+
+    <main id="map-wrap" class="map-wrap">
+      <div id="map"></div>
+      <div id="pick-banner" class="pick-banner hidden">
+        Chạm vào vị trí chính xác trên bản đồ để ghim ca cứu trợ
+      </div>
+      <div class="map-legend">
+        <span class="legend-item"><span class="dot" style="background:var(--red)"></span>Chờ cứu trợ</span>
+        <span class="legend-item"><span class="dot" style="background:var(--amber)"></span>Đã tiếp nhận</span>
+        <span class="legend-item"><span class="dot" style="background:var(--sky)"></span>Đang điều trị</span>
+        <span class="legend-item"><span class="dot" style="background:var(--green)"></span>Hoàn thành</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Nút chuyển Bản đồ / Danh sách trên điện thoại -->
+  <div class="mobile-switch">
+    <button type="button" id="mob-map" class="active">Bản đồ</button>
+    <button type="button" id="mob-list">Danh sách</button>
+  </div>
+
+  <!-- Drawer Chi tiết ca cứu trợ -->
+  <section id="detail-drawer" class="drawer hidden">
+    <div class="drawer-header">
+      <strong id="detail-heading" style="font-size:13px;color:var(--muted);">Chi tiết ca cứu trợ</strong>
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="btn-delete-post" class="btn btn-outline btn-sm hidden" style="color:var(--red);">Xóa</button>
+        <button type="button" id="btn-close-detail" class="btn btn-outline btn-sm" aria-label="Đóng chi tiết">✕</button>
+      </div>
+    </div>
+    <div id="detail-body" class="drawer-body"></div>
+    <form id="comment-form" class="drawer-footer">
+      <input type="text" id="comment-input" placeholder="Nhập bình luận phối hợp cứu trợ..." required />
+      <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+    </form>
+  </section>
+
+  <!-- Modal Báo cáo nhanh 30 giây -->
+  <div id="create-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <strong>Báo cáo ca cứu trợ nhanh</strong>
+        <button type="button" id="btn-close-create" class="btn btn-outline btn-sm" aria-label="Đóng form">✕</button>
+      </div>
+      <form id="create-form" class="modal-body">
+        <div class="filter-row">
+          <div class="field" style="flex:1">
+            <label>Mức độ khẩn cấp</label>
+            <select name="urgency">
+              <option value="urgent">Khẩn cấp (Tai nạn / Nguy kịch)</option>
+              <option value="normal">Thông thường (Đi lạc / Bỏ rơi)</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1">
+            <label>Loài vật</label>
+            <select name="categoryId" id="create-category"></select>
+          </div>
+        </div>
+
+        <div class="box">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">
+            Tọa độ hiện trường: <span id="coords-display">16.0544, 108.2022</span>
+          </div>
+          <input type="hidden" name="latitude" id="input-lat" value="16.0544" />
+          <input type="hidden" name="longitude" id="input-lng" value="108.2022" />
+          <div class="filter-row">
+            <button type="button" id="btn-form-gps" class="btn btn-primary btn-sm" style="flex:1">Lấy GPS tự động</button>
+            <button type="button" id="btn-pick-map" class="btn btn-outline btn-sm" style="flex:1">Chấm trên bản đồ</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tiêu đề ngắn gọn *</label>
+          <input type="text" name="title" required minlength="4" placeholder="VD: Chó con bị thương chân sau gần Cầu Rồng" />
+        </div>
+
+        <div class="filter-row">
+          <div class="field" style="flex:2">
+            <label>Địa chỉ / Mốc gần nhất *</label>
+            <input type="text" name="address" required minlength="3" placeholder="Số nhà, tên đường..." />
+          </div>
+          <div class="field" style="flex:1">
+            <label>Quận / Huyện</label>
+            <select name="district">
+              <option>Hải Châu</option>
+              <option>Sơn Trà</option>
+              <option>Ngũ Hành Sơn</option>
+              <option>Thanh Khê</option>
+              <option>Liên Chiểu</option>
+              <option>Cẩm Lệ</option>
+              <option>Hòa Vang</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Mô tả tình trạng hiện trường *</label>
+          <textarea name="description" rows="3" required minlength="8" placeholder="Tình trạng vết thương, có cần lồng/xe hỗ trợ không..."></textarea>
+        </div>
+
+        <div class="filter-row">
+          <div class="field" style="flex:1">
+            <label>SĐT liên hệ</label>
+            <input type="tel" name="contactPhone" placeholder="0905..." />
+          </div>
+          <div class="field" style="flex:1">
+            <label>Ảnh hiện trường (tối đa 4)</label>
+            <input type="file" name="images" accept="image/*" multiple />
+          </div>
+        </div>
+
+        <label class="alert-warn" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+          <input type="checkbox" name="isSensitive" style="width:auto;margin-top:2px;" />
+          <span><strong>Ca nhạy cảm (Bật Geo-Blurring):</strong> Làm mờ tọa độ & ẩn SĐT với người lạ. Chỉ TNV xác minh & Admin xem được.</span>
+        </label>
+      </form>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-create" class="btn btn-outline">Hủy</button>
+        <button type="submit" form="create-form" class="btn btn-danger">Gửi điểm cứu trợ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Đăng nhập / Đăng ký -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <strong id="auth-title">Đăng nhập PawMap</strong>
+        <button type="button" id="btn-close-auth" class="btn btn-outline btn-sm" aria-label="Đóng đăng nhập">✕</button>
+      </div>
+      <form id="auth-form" class="modal-body">
+        <div id="register-fields" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="field">
+            <label>Họ tên / Tên trạm cứu hộ</label>
+            <input type="text" name="name" placeholder="Nguyễn Văn A" />
+          </div>
+          <div class="filter-row">
+            <div class="field" style="flex:1">
+              <label>Số điện thoại</label>
+              <input type="tel" name="phone" placeholder="0905..." />
+            </div>
+            <div class="field" style="flex:1">
+              <label>Vai trò</label>
+              <select name="role">
+                <option value="user">Thành viên</option>
+                <option value="volunteer">Tình nguyện viên</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Email</label>
+          <input type="email" name="email" required placeholder="ban@vku.udn.vn" />
+        </div>
+        <div class="field">
+          <label>Mật khẩu</label>
+          <input type="password" name="password" required minlength="6" placeholder="Tối thiểu 6 ký tự" />
+        </div>
+
+        <button type="submit" id="auth-submit" class="btn btn-primary btn-full">Đăng nhập</button>
+
+        <div id="demo-login-box" style="border-top:1px solid var(--border);padding-top:10px;">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);">ĐĂNG NHẬP NHANH DEMO (MK: 123456)</div>
+          <div class="demo-grid">
+            <button type="button" class="btn btn-outline btn-sm" data-demo="admin@vku.udn.vn">Admin</button>
+            <button type="button" class="btn btn-outline btn-sm" data-demo="tnv@vku.udn.vn">TNV xác minh</button>
+            <button type="button" class="btn btn-outline btn-sm" data-demo="user@vku.udn.vn">Thành viên</button>
+          </div>
+        </div>
+
+        <div style="text-align:center;font-size:12.5px;color:var(--muted);">
+          <span id="auth-switch-text">Chưa có tài khoản?</span>
+          <button type="button" id="btn-switch-auth" style="border:none;background:none;color:var(--teal);font-weight:700;cursor:pointer;">Đăng ký ngay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="/map.js"></script>
+</body>
+</html>
