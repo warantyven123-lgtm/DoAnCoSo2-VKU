@@ -1,3 +1,6 @@
+import crypto from 'node:crypto';
+import { JWT_SECRET } from '../middleware/auth.js';
+
 const EARTH_RADIUS_KM = 6371;
 
 export function haversineKm(lat1, lon1, lat2, lon2) {
@@ -10,10 +13,14 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// Deterministic ~220-300m offset so blurred pins stay stable on map refresh
+// HMAC-SHA256 keyed deterministic ~220-350m offset: stable on refresh, irreversible without server secret
 export function blurCoordinates(lat, lng, seedId = 1) {
-  const angle = ((seedId * 137.508) % 360) * (Math.PI / 180);
-  const radiusDeg = 0.0024; // ~260m
+  const hash = crypto
+    .createHmac('sha256', JWT_SECRET)
+    .update(`geo-blur:${seedId}`)
+    .digest();
+  const angle = (hash.readUInt16BE(0) / 65535) * 2 * Math.PI;
+  const radiusDeg = 0.002 + (hash.readUInt16BE(2) / 65535) * 0.0012; // ~220-350m
   return {
     latitude: Number((lat + Math.cos(angle) * radiusDeg).toFixed(5)),
     longitude: Number((lng + Math.sin(angle) * radiusDeg).toFixed(5)),

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Camera,
@@ -13,6 +13,7 @@ import { DANANG_CENTER, DANANG_DISTRICTS } from '../../utils/constants.js';
 export function CreatePinModal({
   categories,
   initialCoords,
+  hidden = false,
   onClose,
   onStartPickOnMap,
   onCreated,
@@ -29,6 +30,16 @@ export function CreatePinModal({
     contactPhone: '',
     isSensitive: false,
   });
+
+  useEffect(() => {
+    if (initialCoords?.lat !== undefined && initialCoords?.lng !== undefined) {
+      setForm((prev) => ({
+        ...prev,
+        latitude: initialCoords.lat,
+        longitude: initialCoords.lng,
+      }));
+    }
+  }, [initialCoords?.lat, initialCoords?.lng]);
   const [files, setFiles] = useState([]);
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -83,7 +94,11 @@ export function CreatePinModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[1200] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+    <div
+      className={`fixed inset-0 z-[1200] bg-slate-900/55 backdrop-blur-xs items-end sm:items-center justify-center sm:p-4 ${
+        hidden ? 'hidden' : 'flex'
+      }`}
+    >
       <div className="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">

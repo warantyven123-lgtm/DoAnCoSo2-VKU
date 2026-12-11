@@ -66,7 +66,9 @@ export function PinDetailDrawer({ postId, onClose, onUpdated, onDeleted, onRequi
   const canUpdateStatus =
     user &&
     post &&
-    (user.role === 'admin' || user.role === 'volunteer' || user.id === post.reporterId);
+    (user.role === 'admin' ||
+      (user.role === 'volunteer' && user.isVerified) ||
+      user.id === post.reporterId);
 
   const canDelete = user && post && (user.role === 'admin' || user.id === post.reporterId);
 

@@ -36,3 +36,12 @@ export async function compressAndSaveImages(files = []) {
   }
   return savedUrls;
 }
+
+export async function deleteUploadedFiles(urls = []) {
+  for (const url of urls) {
+    if (!url || !url.startsWith('/uploads/')) continue;
+    const filename = path.basename(url);
+    const filepath = path.join(UPLOADS_DIR, filename);
+    await fs.unlink(filepath).catch(() => {});
+  }
+}

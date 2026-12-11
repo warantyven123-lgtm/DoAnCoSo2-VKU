@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
 import { formatPostForViewer, haversineKm } from '../utils/geo.js';
-import { compressAndSaveImages } from '../utils/upload.js';
+import { compressAndSaveImages, deleteUploadedFiles } from '../utils/upload.js';
+
+function parseId(raw) {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 const USER_PUBLIC_SELECT = {
   id: true,
@@ -64,6 +69,7 @@ export async function listPosts(req, res, next) {
 
     const posts = await prisma.rescuePost.findMany({
       where,
+      take: 300,
       orderBy: [{ urgency: 'desc' }, { createdAt: 'desc' }],
       include: {
         category: true,
@@ -100,8 +106,8 @@ export async function listPosts(req, res, next) {
 
 export async function getPostById(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID không hợp lệ' });
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
 
     const post = await prisma.rescuePost.findUnique({
       where: { id },
@@ -181,7 +187,8 @@ export async function createPost(req, res, next) {
 
 export async function updatePostStatus(req, res, next) {
   try {
-    const id = Number(req.params.id);
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
     const { status, note } = statusUpdateSchema.parse(req.body);
 
     const existing = await prisma.rescuePost.findUnique({ where: { id } });
@@ -191,12 +198,12 @@ export async function updatePostStatus(req, res, next) {
 
     const canUpdate =
       req.user.role === 'admin' ||
-      req.user.role === 'volunteer' ||
+      (req.user.role === 'volunteer' && req.user.isVerified) ||
       existing.reporterId === req.user.id;
 
     if (!canUpdate) {
       return res.status(403).json({
-        error: 'Chỉ Tình nguyện viên, Quản trị viên hoặc người tạo mới có thể cập nhật trạng thái',
+        error: 'Chỉ Tình nguyện viên đã xác minh, Quản trị viên hoặc người tạo mới có thể cập nhật trạng thái',
       });
     }
 
@@ -240,15 +247,29 @@ export async function updatePostStatus(req, res, next) {
 
 export async function deletePost(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const existing = await prisma.rescuePost.findUnique({ where: { id } });
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
+
+    const existing = await prisma.rescuePost.findUnique({
+      where: { id },
+      include: {
+        images: { select: { url: true } },
+        comments: { include: { images: { select: { url: true } } } },
+      },
+    });
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy điểm cứu trợ' });
 
     if (req.user.role !== 'admin' && existing.reporterId !== req.user.id) {
       return res.status(403).json({ error: 'Bạn không có quyền xóa điểm cứu trợ này' });
     }
 
+    const fileUrls = [
+      ...existing.images.map((i) => i.url),
+      ...existing.comments.flatMap((c) => c.images.map((i) => i.url)),
+    ];
+
     await prisma.rescuePost.delete({ where: { id } });
+    await deleteUploadedFiles(fileUrls);
     res.json({ deleted: true, id });
   } catch (err) {
     next(err);
@@ -257,7 +278,8 @@ export async function deletePost(req, res, next) {
 
 export async function addComment(req, res, next) {
   try {
-    const postId = Number(req.params.id);
+    const postId = parseId(req.params.id);
+    if (!postId) return res.status(400).json({ error: 'ID không hợp lệ' });
     const { content } = commentSchema.parse(req.body);
 
     const post = await prisma.rescuePost.findUnique({ where: { id: postId } });

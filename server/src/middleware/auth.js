@@ -1,7 +1,11 @@
 import jwt from 'jsonwebtoken';
 import { prisma } from '../config/prisma.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'vku-animal-rescue-secret-2026';
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('FATAL: JWT_SECRET environment variable must be set in production');
+}
+
+export const JWT_SECRET = process.env.JWT_SECRET || 'vku-animal-rescue-dev-secret-2026';
 
 export function signToken(user) {
   return jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });

@@ -1,6 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import { prisma } from '../src/config/prisma.js';
 
 const BASE = process.env.TEST_API_URL || 'http://localhost:5000/api';
 
@@ -23,6 +24,7 @@ describe('Animal Rescue Map Platform — Automated API Tests', () => {
   let volunteerToken;
   let userToken;
   let createdPostId;
+  let tempUserEmail;
 
   before(async () => {
     const [a, v, u] = await Promise.all([
@@ -52,6 +54,10 @@ describe('Animal Rescue Map Platform — Automated API Tests', () => {
     if (createdPostId && adminToken) {
       await api(`/posts/${createdPostId}`, { method: 'DELETE', token: adminToken });
     }
+    if (tempUserEmail) {
+      await prisma.user.deleteMany({ where: { email: tempUserEmail } });
+    }
+    await prisma.$disconnect();
   });
 
   it('1. GET /health & /categories trả về dữ liệu chuẩn', async () => {
@@ -180,5 +186,43 @@ describe('Animal Rescue Map Platform — Automated API Tests', () => {
     assert.equal(stats.status, 200);
     assert.ok(stats.data.summary.hiddenPosts >= 1);
     assert.equal(stats.data.byDay.length, 7);
+  });
+
+  it('10. Đăng ký trùng email (409), chặn TNV chưa xác minh đổi trạng thái (403) & ID sai (400)', async () => {
+    tempUserEmail = `unverified-${Date.now()}@vku.udn.vn`;
+    const reg = await api('/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'TNV Chưa Xác Minh',
+        email: tempUserEmail,
+        password: 'password123',
+        role: 'volunteer',
+      },
+    });
+    assert.equal(reg.status, 201);
+    assert.equal(reg.data.user.isVerified, false);
+
+    // Duplicate email rejected
+    const dup = await api('/auth/register', {
+      method: 'POST',
+      body: { name: 'Dup', email: tempUserEmail, password: 'password123' },
+    });
+    assert.equal(dup.status, 409);
+
+    // Unverified volunteer cannot update another user's post status
+    const unverifiedUpdate = await api('/posts/1/status', {
+      method: 'PATCH',
+      token: reg.data.token,
+      body: { status: 'rescued' },
+    });
+    assert.equal(unverifiedUpdate.status, 403);
+
+    // Non-numeric ID returns 400 (not 500)
+    const badId = await api('/posts/not-a-number/status', {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'rescued' },
+    });
+    assert.equal(badId.status, 400);
   });
 });

@@ -104,10 +104,10 @@ export function RescueMap({
       });
 
       marker.on('click', () => onSelectPost(post.id));
-      marker.bindTooltip(
-        `<div style="font-size:12px;font-weight:600;max-width:200px;white-space:normal;">${post.title}</div>`,
-        { direction: 'top', offset: [0, -32] }
-      );
+      const tip = document.createElement('div');
+      tip.style.cssText = 'font-size:12px;font-weight:600;max-width:200px;white-space:normal;';
+      tip.textContent = post.title;
+      marker.bindTooltip(tip, { direction: 'top', offset: [0, -32] });
       cluster.addLayer(marker);
     }
   }, [posts, selectedPostId, onSelectPost]);

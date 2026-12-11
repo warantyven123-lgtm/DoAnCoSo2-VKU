@@ -1,6 +1,17 @@
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
 
+const VN_DATE_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+function toVietnamDateKey(date) {
+  return VN_DATE_FMT.format(date);
+}
+
+function parseId(raw) {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 const moderatePostSchema = z.object({
   isHidden: z.boolean().optional(),
   isSensitive: z.boolean().optional(),
@@ -43,15 +54,15 @@ export async function getStats(_req, res, next) {
       byDistrict[p.district] = (byDistrict[p.district] || 0) + 1;
     }
 
-    // Last 7 days trend
+    // Last 7 days trend in Vietnam timezone (UTC+7)
     const today = new Date();
     const byDay = [];
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const count = visiblePosts.filter((p) => p.createdAt.toISOString().slice(0, 10) === key).length;
+      const d = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
+      const key = toVietnamDateKey(d);
+      const [, month, day] = key.split('-');
+      const label = `${day}/${month}`;
+      const count = visiblePosts.filter((p) => toVietnamDateKey(p.createdAt) === key).length;
       byDay.push({ date: key, label, count });
     }
 
@@ -92,7 +103,8 @@ export async function listAllPosts(_req, res, next) {
 
 export async function moderatePost(req, res, next) {
   try {
-    const id = Number(req.params.id);
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
     const data = moderatePostSchema.parse(req.body);
     const updated = await prisma.rescuePost.update({
       where: { id },
@@ -128,7 +140,8 @@ export async function listUsers(_req, res, next) {
 
 export async function updateUser(req, res, next) {
   try {
-    const id = Number(req.params.id);
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
     if (id === req.user.id && req.body.isLocked === true) {
       return res.status(400).json({ error: 'Không thể tự khóa tài khoản của chính mình' });
     }
@@ -170,7 +183,8 @@ export async function listAllComments(_req, res, next) {
 
 export async function toggleCommentHidden(req, res, next) {
   try {
-    const id = Number(req.params.id);
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
     const existing = await prisma.comment.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy bình luận' });
 

@@ -110,7 +110,6 @@ export function MapPage({
   }
 
   function handleStartPickOnMap() {
-    onCloseCreate();
     setMobileView('map');
     setPickMode(true);
   }
@@ -118,7 +117,6 @@ export function MapPage({
   function handlePickLocation(coords) {
     setPickedCoords(coords);
     setPickMode(false);
-    onOpenCreate();
   }
 
   const urgentCount = posts.filter((p) => p.urgency === 'urgent' && p.status === 'pending').length;
@@ -371,12 +369,15 @@ export function MapPage({
         <CreatePinModal
           categories={categories}
           initialCoords={pickedCoords || userLocation}
+          hidden={pickMode}
           onClose={() => {
+            setPickMode(false);
             setPickedCoords(null);
             onCloseCreate();
           }}
           onStartPickOnMap={handleStartPickOnMap}
           onCreated={(created) => {
+            setPickMode(false);
             setPickedCoords(null);
             onCloseCreate();
             showToast('Đã tạo điểm báo cáo cứu trợ thành công!');
