@@ -1,0 +1,13 @@
+{
+  "name": "pawmap-danang-vku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Đồ án Cơ sở 2 (VKU) — Hệ thống bản đồ tương tác hỗ trợ cứu trợ và bảo vệ động vật thời gian thực",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "build": "npm --prefix client run build",
+    "db:setup": "npm --prefix server run db:push && npm --prefix server run db:seed",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test"
+  }
+}
