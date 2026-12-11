@@ -215,7 +215,7 @@
         <mxCell id="cl1" value="1..*" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;endArrow=open;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_user_a" target="c_post_a">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="cl2" value="1..*" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;endArrow=open;exitX=0.5;exitY=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_cat" target="c_post_m">
+        <mxCell id="cl2" value="1..*" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;endArrow=open;exitX=1;exitY=0.2;entryX=0;entryY=0.6;" edge="1" parent="1" source="c_cat_a" target="c_post_m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="cl3" value="0..*" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;endArrow=open;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_post_a" target="c_img_a">
