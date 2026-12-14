@@ -1,8 +1,8 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { db } from './db.js';
-import { UPLOADS_DIR } from './helpers.js';
+import { db } from './src/config/db.js';
+import { UPLOADS_DIR } from './src/middlewares/upload.middleware.js';
 
 const BASE = process.env.BASE_URL || 'http://localhost:5000/api';
 

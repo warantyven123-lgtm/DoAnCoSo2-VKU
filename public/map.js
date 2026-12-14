@@ -405,7 +405,7 @@ $('btn-delete-post').addEventListener('click', async () => {
 
 $('comment-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!currentUser) { $('auth-modal').classList.remove('hidden'); return; }
+  if (!currentUser) { openAuthModal('login'); return; }
   const content = $('comment-input').value.trim();
   if (!content || !selectedPostId) return;
   try {
@@ -425,7 +425,7 @@ $('comment-form').addEventListener('submit', async (e) => {
 $('btn-open-create').addEventListener('click', () => {
   if (!currentUser) {
     showToast('Vui lòng đăng nhập để báo cáo ca cứu trợ');
-    $('auth-modal').classList.remove('hidden');
+    openAuthModal('login');
     return;
   }
   $('create-modal').classList.remove('hidden');
@@ -483,7 +483,24 @@ $('create-form').addEventListener('submit', async (e) => {
 });
 
 // Modal Đăng nhập / Đăng ký
-$('btn-open-auth').addEventListener('click', () => $('auth-modal').classList.remove('hidden'));
+function setAuthMode(mode) {
+  authMode = mode;
+  const isReg = authMode === 'register';
+  $('auth-title').textContent = isReg ? 'Đăng ký tài khoản' : 'Đăng nhập PawMap';
+  $('auth-submit').textContent = isReg ? 'Đăng ký' : 'Đăng nhập';
+  $('register-fields').classList.toggle('hidden', !isReg);
+  $('demo-login-box').classList.toggle('hidden', isReg);
+  $('auth-switch-text').textContent = isReg ? 'Đã có tài khoản?' : 'Chưa có tài khoản?';
+  $('btn-switch-auth').textContent = isReg ? 'Đăng nhập' : 'Đăng ký ngay';
+}
+
+function openAuthModal(mode = 'login') {
+  setAuthMode(mode);
+  $('auth-form').reset();
+  $('auth-modal').classList.remove('hidden');
+}
+
+$('btn-open-auth').addEventListener('click', () => openAuthModal('login'));
 $('btn-close-auth').addEventListener('click', () => $('auth-modal').classList.add('hidden'));
 $('btn-logout').addEventListener('click', () => {
   localStorage.removeItem('pawmap_token');
@@ -493,14 +510,7 @@ $('btn-logout').addEventListener('click', () => {
 });
 
 $('btn-switch-auth').addEventListener('click', () => {
-  authMode = authMode === 'login' ? 'register' : 'login';
-  const isReg = authMode === 'register';
-  $('auth-title').textContent = isReg ? 'Đăng ký tài khoản' : 'Đăng nhập PawMap';
-  $('auth-submit').textContent = isReg ? 'Đăng ký' : 'Đăng nhập';
-  $('register-fields').classList.toggle('hidden', !isReg);
-  $('demo-login-box').classList.toggle('hidden', isReg);
-  $('auth-switch-text').textContent = isReg ? 'Đã có tài khoản?' : 'Chưa có tài khoản?';
-  $('btn-switch-auth').textContent = isReg ? 'Đăng nhập' : 'Đăng ký ngay';
+  setAuthMode(authMode === 'login' ? 'register' : 'login');
 });
 
 $('auth-form').addEventListener('submit', async (e) => {

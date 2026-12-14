@@ -1,8 +1,13 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import bcrypt from 'bcryptjs';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DB_PATH = path.resolve(__dirname, '..', '..', 'pawmap.db');
+
 // Kết nối file cơ sở dữ liệu SQLite (tự tạo file pawmap.db nếu chưa có)
-export const db = new DatabaseSync('./pawmap.db');
+export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA foreign_keys = ON;');
 
 // Tạo 6 bảng chuẩn ERD theo Đề cương Đồ án Cơ sở 2
