@@ -99,7 +99,6 @@ async function loadPins() {
 }
 
 function openPinCard(pin) {
-  activePinId = Number(pin.id);
   const commentPinId = document.getElementById('commentPinId');
   if (commentPinId) commentPinId.value = String(pin.id);
   document.getElementById('pinCard').classList.remove('hidden');
@@ -431,9 +430,6 @@ document.getElementById('btnLocate').onclick = () => {
   navigator.geolocation.getCurrentPosition(pos => {
     const { latitude, longitude } = pos.coords;
     map.flyTo([latitude, longitude], 15);
-    document.getElementById('inputLat').value = latitude.toFixed(6);
-    document.getElementById('inputLng').value = longitude.toFixed(6);
-    document.getElementById('coordHint').textContent = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
   });
 };
 
@@ -451,7 +447,66 @@ document.getElementById('createPinForm').onsubmit = async e => {
   document.getElementById('pinModal').classList.add('hidden');
   e.target.reset();
   if (draftMarker) { map.removeLayer(draftMarker); draftMarker = null; }
-  loadPins();
 };
 
-loadPins();
+async function geocodePlace(query) {
+  const normalized = /đà nẵng|da nang|việt nam|vietnam/i.test(query)
+    ? query
+    : `${query}, Đà Nẵng, Việt Nam`;
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=vn&q=${encodeURIComponent(normalized)}`;
+  const response = await fetch(url, { headers: { 'Accept-Language': 'vi' } });
+  if (!response.ok) throw new Error('Không thể tìm địa điểm');
+  return response.json();
+}
+
+function showPlaceSuggestions(results) {
+  const box = document.getElementById('placeSuggestions');
+  box.replaceChildren();
+  if (!results.length) {
+    box.classList.add('hidden');
+    return;
+  }
+  results.forEach(result => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'place-suggestion';
+    button.textContent = result.display_name;
+    button.onclick = () => {
+      const lat = Number(result.lat);
+      const lng = Number(result.lon);
+      map.flyTo([lat, lng], 16, { duration: 0.8 });
+      box.classList.add('hidden');
+      document.getElementById('placeSearchInput').value = result.display_name;
+    };
+    box.appendChild(button);
+  });
+  box.classList.remove('hidden');
+}
+
+const placeSearchForm = document.getElementById('placeSearchForm');
+placeSearchForm.onsubmit = async event => {
+  event.preventDefault();
+  const input = document.getElementById('placeSearchInput');
+  const query = input.value.trim();
+  if (!query) return;
+  try {
+    const results = await geocodePlace(query);
+    showPlaceSuggestions(results);
+  } catch (error) {
+    alert(error.message || 'Không thể tìm địa điểm.');
+  }
+};
+
+let searchDebounce = null;
+document.getElementById('placeSearchInput').addEventListener('input', event => {
+  clearTimeout(searchDebounce);
+  const query = event.target.value.trim();
+  if (query.length < 3) {
+    document.getElementById('placeSuggestions').classList.add('hidden');
+    return;
+  }
+  searchDebounce = setTimeout(async () => {
+    try { showPlaceSuggestions(await geocodePlace(query)); }
+    catch (_) { /* bỏ qua lỗi gợi ý */ }
+  }, 450);
+});

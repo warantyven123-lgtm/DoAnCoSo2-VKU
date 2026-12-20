@@ -41,6 +41,14 @@ $regions = $pdo->query("SELECT * FROM regions ORDER BY id ASC")->fetchAll();
       <?php endforeach; ?>
     </div>
 
+    <div class="search-section">
+      <form id="placeSearchForm" class="place-search" autocomplete="off">
+        <input id="placeSearchInput" type="text" placeholder="Tìm địa điểm..." aria-label="Tìm địa điểm">
+        <button type="submit" title="Tìm kiếm" aria-label="Tìm kiếm">⌕</button>
+      </form>
+      <div id="placeSuggestions" class="place-suggestions hidden"></div>
+    </div>
+
     <div class="filter-section">
       <h3>Loại ghim</h3>
       <div class="chip-grid" id="kindFilters">

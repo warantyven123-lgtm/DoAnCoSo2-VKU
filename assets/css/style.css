@@ -133,3 +133,20 @@ body { background: #1e2430; color: #f0e8d5; overflow: hidden; }
   70%  { box-shadow: 0 0 0 10px rgba(231, 76, 60, 0), 0 3px 10px rgba(0, 0, 0, 0.55); }
   100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0), 0 3px 10px rgba(0, 0, 0, 0.55); }
 }
+
+.search-section { display: flex; flex-direction: column; gap: 7px; position: relative; }
+.place-search { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 6px; }
+.place-search input {
+  width: 100%; min-width: 0; padding: 9px 10px; border-radius: 8px;
+  border: 1px solid #4c5973; background: #1e2430; color: #fff; font-size: 12px;
+}
+.place-search button {
+  border: 1px solid #756b56; border-radius: 8px; background: #e8d8b5;
+  color: #1e2430; cursor: pointer; font-weight: 700;
+}
+.place-suggestions {
+  position: absolute; z-index: 700; top: 39px; left: 0; right: 0;
+  max-height: 220px; overflow-y: auto; background: #1e2430;
+  border: 1px solid #59657d; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.35);
+}
+.place-suggestion { width: 100%; padding: 8px 10px; border: none; border-bottom: 1px solid #39445a; background: transparent; color: #edf1f7; text-align: left; cursor: pointer; font-size: 11px; }
