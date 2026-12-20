@@ -26,16 +26,14 @@ if ($title === '' || $lat == 0.0 || $lng == 0.0) {
 }
 
 $imageUrl = null;
-if (!empty($_FILES['image']['name']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-  $ext = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
-  if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-    $fileName = 'pin_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-    $uploadDir = __DIR__ . '/../uploads/';
-    if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-    if (move_uploaded_file($_FILES['image']['tmp_name'], $uploadDir . $fileName)) {
-      $imageUrl = 'uploads/' . $fileName;
-    }
+if (!empty($_FILES['image'])) {
+  [$ok, $savedUrl, $uploadErr] = save_uploaded_image($_FILES['image'], 'pin');
+  if (!$ok) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'message' => $uploadErr]);
+    exit;
   }
+  $imageUrl = $savedUrl;
 }
 
 $stmt = $pdo->prepare("INSERT INTO rescue_pins

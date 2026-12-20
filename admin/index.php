@@ -2,8 +2,13 @@
 require_once __DIR__ . '/../config/db.php';
 if (!is_admin()) { header('Location: ../auth/login.php'); exit; }
 $admin = current_user();
+$csrfToken = csrf_token();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  if (!verify_csrf($_POST['csrf_token'] ?? '')) {
+    http_response_code(403);
+    die('Phiên thao tác không hợp lệ (CSRF). Vui lòng tải lại trang.');
+  }
   $action = $_POST['action'] ?? '';
   if ($action === 'delete_pin') {
     $pinId = (int)($_POST['pin_id'] ?? 0);
@@ -12,13 +17,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($reason === '') $reason = 'Admin xóa ghim vi phạm/sai lệch';
 
     if ($pinId > 0) {
+      $filesToDelete = [];
       try {
         $pdo->beginTransaction();
-        $stmt = $pdo->prepare('SELECT id, title FROM rescue_pins WHERE id = ?');
+        $stmt = $pdo->prepare('SELECT id, title, image_url FROM rescue_pins WHERE id = ?');
         $stmt->execute([$pinId]);
         $pin = $stmt->fetch();
 
         if ($pin) {
+          $cImgs = $pdo->prepare('SELECT image_url FROM comments WHERE pin_id = ? AND image_url IS NOT NULL');
+          $cImgs->execute([$pinId]);
+          $filesToDelete = array_merge([$pin['image_url']], $cImgs->fetchAll(PDO::FETCH_COLUMN));
+
           $pdo->prepare("INSERT INTO moderation_logs (admin_id, target_type, target_id, action, reason) VALUES (?, 'pin', ?, 'delete', ?)")
               ->execute([$admin['id'], $pinId, $reason . ' | ' . $pin['title']]);
           $pdo->prepare('DELETE FROM comments WHERE pin_id = ?')->execute([$pinId]);
@@ -27,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $pdo->commit();
+        foreach ($filesToDelete as $img) delete_upload_file($img);
       } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         error_log('Admin delete_pin failed for pin ' . $pinId . ': ' . $e->getMessage());
@@ -178,6 +189,7 @@ $kindLabels = [
             <td class="status"><?= $h($p['moderation_status']) ?><br><span class="muted"><?= $h($p['lifecycle_status']) ?></span></td>
             <td>
               <form method="post" class="actions" onsubmit="return confirm('Xóa vĩnh viễn ghim này?');">
+                <input type="hidden" name="csrf_token" value="<?= $h($csrfToken) ?>">
                 <input type="hidden" name="action" value="delete_pin">
                 <input type="hidden" name="pin_id" value="<?= (int)$p['id'] ?>">
                 <input type="text" name="reason" maxlength="80" placeholder="Lý do xóa" aria-label="Lý do xóa ghim">
@@ -209,6 +221,7 @@ $kindLabels = [
             <td class="status"><?= $h($report['report_statuses']) ?><br><span class="muted"><?= $h($report['latest_report_at']) ?></span></td>
             <td>
               <form method="post" class="actions" onsubmit="return confirm('Xóa pin bị báo cáo này cùng tất cả báo cáo liên quan?');">
+                  <input type="hidden" name="csrf_token" value="<?= $h($csrfToken) ?>">
                   <input type="hidden" name="action" value="delete_pin">
                   <input type="hidden" name="pin_id" value="<?= (int)$report['pin_id'] ?>">
                   <input type="hidden" name="return_to" value="reports">
@@ -238,10 +251,11 @@ $kindLabels = [
             <td><?= $u['account_status'] === 'active' ? 'Hoạt động' : 'Đã khóa (' . $h($u['account_status']) . ')' ?></td>
             <td><div class="actions">
               <?php if ((int)$u['is_verified_badge'] !== 1 && $u['role'] !== 'admin'): ?>
-                <form method="post"><input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>"><button name="action" value="verify_rescuer">Cấp huy hiệu</button></form>
+                <form method="post"><input type="hidden" name="csrf_token" value="<?= $h($csrfToken) ?>"><input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>"><button name="action" value="verify_rescuer">Cấp huy hiệu</button></form>
               <?php endif; ?>
               <?php if ($u['role'] !== 'admin' && (int)$u['id'] !== (int)$admin['id']): ?>
                 <form method="post" onsubmit="return confirm('<?= $u['account_status'] === 'active' ? 'Khóa' : 'Mở khóa' ?> tài khoản này?');">
+                  <input type="hidden" name="csrf_token" value="<?= $h($csrfToken) ?>">
                   <input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>">
                   <button class="<?= $u['account_status'] === 'active' ? 'danger' : '' ?>" name="action" value="toggle_user_status"><?= $u['account_status'] === 'active' ? 'Khóa tài khoản' : 'Mở khóa' ?></button>
                 </form>

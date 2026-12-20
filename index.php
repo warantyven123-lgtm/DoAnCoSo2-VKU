@@ -1,7 +1,4 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
 require_once __DIR__ . '/config/db.php';
 $user = current_user();
 $regions = $pdo->query("SELECT * FROM regions ORDER BY id ASC")->fetchAll();
@@ -48,6 +45,7 @@ $regions = $pdo->query("SELECT * FROM regions ORDER BY id ASC")->fetchAll();
       <h3>Loại ghim</h3>
       <div class="chip-grid" id="kindFilters">
         <button class="chip active" data-kind="all">Tất cả</button>
+        <button class="chip" data-kind="rescue_case">🐾 Ca cứu trợ</button>
         <button class="chip" data-kind="fixed_clinic">🏥 Bệnh viện thú y</button>
         <button class="chip" data-kind="fixed_shelter">🏠 Trạm cứu hộ</button>
         <?php if ($user): ?>

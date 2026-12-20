@@ -16,11 +16,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($stmt->fetch()) {
       $error = 'Email này đã được đăng ký.';
     } else {
-      $hash = password_hash($password, PASSWORD_DEFAULT);
-      $stmt = $pdo->prepare("INSERT INTO users (email, phone, password_hash, full_name, role) VALUES (?, ?, ?, ?, 'user')");
-      $stmt->execute([$email, $phone ?: null, $hash, $fullName]);
-      header('Location: login.php?registered=1');
-      exit;
+      $phoneExists = false;
+      if ($phone !== '') {
+        $pStmt = $pdo->prepare("SELECT id FROM users WHERE phone = ?");
+        $pStmt->execute([$phone]);
+        $phoneExists = (bool)$pStmt->fetch();
+      }
+      if ($phoneExists) {
+        $error = 'Số điện thoại này đã được đăng ký.';
+      } else {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $pdo->prepare("INSERT INTO users (email, phone, password_hash, full_name, role) VALUES (?, ?, ?, ?, 'user')");
+        $stmt->execute([$email, $phone ?: null, $hash, $fullName]);
+        header('Location: login.php?registered=1');
+        exit;
+      }
     }
   }
 }

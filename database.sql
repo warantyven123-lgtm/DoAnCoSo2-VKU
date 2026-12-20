@@ -83,6 +83,12 @@ CREATE TABLE content_reports (
   FOREIGN KEY (pin_id) REFERENCES rescue_pins(id) ON DELETE CASCADE
 );
 
+-- Dữ liệu mẫu tài khoản (Mật khẩu chung: 123456)
+INSERT INTO users (email, phone, password_hash, full_name, role, is_verified_badge, account_status) VALUES
+('admin@vku.udn.vn', '0905000001', '$2y$10$pXoQG7ZdUR61k3Ms8OHBmOCd2Tgt3iYW86PXd1JMZzbHntv.s.0Ta', 'Quản trị viên Hệ thống', 'admin', 1, 'active'),
+('rescuer@vku.udn.vn', '0905111222', '$2y$10$pXoQG7ZdUR61k3Ms8OHBmOCd2Tgt3iYW86PXd1JMZzbHntv.s.0Ta', 'Trạm Cứu Hộ Đà Nẵng', 'rescuer', 1, 'active'),
+('user@vku.udn.vn', '0947158505', '$2y$10$pXoQG7ZdUR61k3Ms8OHBmOCd2Tgt3iYW86PXd1JMZzbHntv.s.0Ta', 'Thành viên Mẫu', 'user', 0, 'active');
+
 -- Dữ liệu mẫu khu vực Đà Nẵng & lân cận
 INSERT INTO regions (code, name, center_lat, center_lng, default_zoom) VALUES
 ('danang', 'Toàn Đà Nẵng', 16.0544, 108.2022, 12),

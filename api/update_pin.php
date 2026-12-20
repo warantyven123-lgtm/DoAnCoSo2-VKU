@@ -60,13 +60,7 @@ try {
   $stmt->execute([$pinId]);
   $pin = $stmt->fetch();
   $pin['can_edit'] = true;
-  if ((int)$pin['is_blurred'] === 1 && !is_verified_rescuer()) {
-    $pin['lat'] = round((float)$pin['lat'], 3);
-    $pin['lng'] = round((float)$pin['lng'], 3);
-    $pin['location_blurred'] = true;
-  } else {
-    $pin['location_blurred'] = false;
-  }
+  blur_pin_coords($pin, $user);
 
   respond(200, ['ok' => true, 'pin' => $pin]);
 } catch (Throwable $e) {

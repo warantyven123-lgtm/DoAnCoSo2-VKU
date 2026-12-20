@@ -1,25 +1,21 @@
-# PawMap Đà Nẵng — Bản đồ Cứu trợ Động vật Thời gian thực
+# Bản Đồ Cứu Trợ Động Vật Đà Nẵng (PHP + MySQL / XAMPP)
 
-Đồ án Cơ sở 2 (VKU) — Phiên bản tối giản, dễ đọc, dễ bảo trì cho sinh viên năm 2.
+Đồ án Cơ sở 2 — Trường ĐH CNTT & TT Việt - Hàn (VKU).
 
-## Công nghệ sử dụng (chỉ 5 thư viện)
-- **Frontend (`/public`):** HTML5 + CSS3 + JavaScript thuần + Leaflet & MarkerCluster (CDN) + Chart.js (CDN)
-- **Backend:** Node.js (v24) + Express + SQLite thuần (`node:sqlite`, viết trực tiếp câu lệnh SQL)
-- **Bảo mật & Upload:** `jsonwebtoken` (JWT), `bcryptjs`, `multer`
+## Công nghệ sử dụng
+- **Backend:** PHP (PDO, `$_SESSION`, `password_hash`, `finfo`, CSRF token)
+- **Cơ sở dữ liệu:** MySQL (`animal_rescue_danang`, 6 bảng trong `database.sql`)
+- **Frontend:** HTML5, CSS3, JavaScript thuần + Leaflet.js + Leaflet.markercluster + OpenStreetMap
 
-## Cách chạy (chỉ 1 lệnh duy nhất!)
-```bash
-npm install
-npm start
-```
-Mở trình duyệt tại: **http://localhost:5000**
+## Hướng dẫn chạy trên XAMPP
+1. Mở **XAMPP Control Panel** → bật **Apache** và **MySQL**.
+2. Truy cập `http://localhost/phpmyadmin` → **Import** file `database.sql` để tạo CSDL `animal_rescue_danang` kèm dữ liệu mẫu.
+3. Đặt thư mục dự án vào `htdocs/DoAnCoSo2-VKU` (hoặc cấu hình VirtualHost trỏ về thư mục dự án).
+4. Mở trình duyệt:
+   - Trang bản đồ: `http://localhost/DoAnCoSo2-VKU/index.php`
+   - Trang Quản trị Admin: `http://localhost/DoAnCoSo2-VKU/admin/index.php`
 
-Chạy bộ test tự động:
-```bash
-npm test
-```
-
-## Tài khoản Demo (Mật khẩu chung: `123456`)
+## Tài khoản mẫu (Mật khẩu chung: `123456`)
 - **Admin:** `admin@vku.udn.vn`
-- **Tình nguyện viên (đã xác minh):** `tnv@vku.udn.vn` hoặc `thuy@vku.udn.vn`
+- **Rescuer (đã xác minh):** `rescuer@vku.udn.vn`
 - **Thành viên:** `user@vku.udn.vn`

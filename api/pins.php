@@ -40,16 +40,10 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $pins = $stmt->fetchAll();
 
-// Làm mờ tọa độ nếu ca nhạy cảm & người xem không phải rescuer/admin
+// Làm mờ tọa độ tất định ~220-350m nếu ca nhạy cảm & người xem không đủ quyền
 foreach ($pins as &$pin) {
   $pin['can_edit'] = $user && (int)$pin['author_id'] === (int)$user['id'];
-  if ((int)$pin['is_blurred'] === 1 && !is_verified_rescuer()) {
-    $pin['lat'] = round((float)$pin['lat'], 3);
-    $pin['lng'] = round((float)$pin['lng'], 3);
-    $pin['location_blurred'] = true;
-  } else {
-    $pin['location_blurred'] = false;
-  }
+  blur_pin_coords($pin, $user);
 }
 
 echo json_encode(['ok' => true, 'data' => $pins]);

@@ -30,7 +30,7 @@ if ($pinId <= 0) {
 
 try {
   $pdo->beginTransaction();
-  $stmt = $pdo->prepare('SELECT id, title FROM rescue_pins WHERE id = ? FOR UPDATE');
+  $stmt = $pdo->prepare('SELECT id, title, image_url FROM rescue_pins WHERE id = ? FOR UPDATE');
   $stmt->execute([$pinId]);
   $pin = $stmt->fetch();
 
@@ -39,12 +39,18 @@ try {
     respond(404, ['ok' => false, 'message' => 'Ghim không tồn tại hoặc đã bị xóa.']);
   }
 
+  $cImgs = $pdo->prepare('SELECT image_url FROM comments WHERE pin_id = ? AND image_url IS NOT NULL');
+  $cImgs->execute([$pinId]);
+  $filesToDelete = array_merge([$pin['image_url']], $cImgs->fetchAll(PDO::FETCH_COLUMN));
+
   $pdo->prepare("INSERT INTO moderation_logs (admin_id, target_type, target_id, action, reason) VALUES (?, 'pin', ?, 'delete', ?)")
       ->execute([current_user()['id'], $pinId, $reason . ' | ' . $pin['title']]);
   $pdo->prepare('DELETE FROM comments WHERE pin_id = ?')->execute([$pinId]);
   $pdo->prepare('DELETE FROM content_reports WHERE pin_id = ?')->execute([$pinId]);
   $pdo->prepare('DELETE FROM rescue_pins WHERE id = ?')->execute([$pinId]);
   $pdo->commit();
+
+  foreach ($filesToDelete as $img) delete_upload_file($img);
 
   respond(200, ['ok' => true, 'message' => 'Đã xóa ghim.']);
 } catch (Throwable $e) {

@@ -25,7 +25,7 @@ if ($pinId <= 0) {
 
 try {
   $pdo->beginTransaction();
-  $stmt = $pdo->prepare('SELECT id, author_id FROM rescue_pins WHERE id = ? FOR UPDATE');
+  $stmt = $pdo->prepare('SELECT id, author_id, image_url FROM rescue_pins WHERE id = ? FOR UPDATE');
   $stmt->execute([$pinId]);
   $pin = $stmt->fetch();
 
@@ -38,10 +38,16 @@ try {
     respond(403, ['ok' => false, 'message' => 'Bạn chỉ có thể xóa pin do chính mình tạo.']);
   }
 
+  $cImgs = $pdo->prepare('SELECT image_url FROM comments WHERE pin_id = ? AND image_url IS NOT NULL');
+  $cImgs->execute([$pinId]);
+  $filesToDelete = array_merge([$pin['image_url']], $cImgs->fetchAll(PDO::FETCH_COLUMN));
+
   $pdo->prepare('DELETE FROM comments WHERE pin_id = ?')->execute([$pinId]);
   $pdo->prepare('DELETE FROM content_reports WHERE pin_id = ?')->execute([$pinId]);
   $pdo->prepare('DELETE FROM rescue_pins WHERE id = ? AND author_id = ?')->execute([$pinId, $user['id']]);
   $pdo->commit();
+
+  foreach ($filesToDelete as $img) delete_upload_file($img);
 
   respond(200, ['ok' => true, 'message' => 'Đã xóa pin của bạn.']);
 } catch (Throwable $e) {

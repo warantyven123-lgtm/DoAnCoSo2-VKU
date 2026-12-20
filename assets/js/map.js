@@ -110,13 +110,11 @@ function openPinCard(pin) {
     personal_pin: 'Ghim cá nhân'
   };
   const meta = getPinMeta(pin);
-document.getElementById('cardBadge').textContent =
-  `${pin.region_name} · ${meta.badge}${pin.location_blurred ? ' · Tọa độ đã làm mờ' : ''}`;
+  document.getElementById('cardBadge').textContent =
+    `${pin.region_name} · ${meta.badge}${pin.location_blurred ? ' · Tọa độ đã làm mờ' : ''}`;
   document.getElementById('cardKind').textContent = labels[pin.pin_kind] || 'Điểm ghim';
   document.getElementById('cardTitle').textContent = pin.title;
   document.getElementById('cardAuthor').textContent = `Người tạo: ${pin.author_name || (pin.author_id ? 'Tài khoản không còn tồn tại' : 'Hệ thống')}`;
-  document.getElementById('cardBadge').textContent =
-    `${pin.region_name} · ${pin.urgency}${pin.location_blurred ? ' · Tọa độ đã làm mờ' : ''}`;
   document.getElementById('cardDesc').textContent = pin.description || 'Chưa có mô tả chi tiết.';
   document.getElementById('cardTime').textContent = `Thời gian cập nhật: ${pin.updated_at}`;
 
